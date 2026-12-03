@@ -3087,8 +3087,8 @@ __metadata:
   linkType: soft
 
 "@openmrs/esm-form-engine-lib@npm:next":
-  version: 5.0.1-pre.2816
-  resolution: "@openmrs/esm-form-engine-lib@npm:5.0.1-pre.2816"
+  version: 5.0.1-pre.2821
+  resolution: "@openmrs/esm-form-engine-lib@npm:5.0.1-pre.2821"
   dependencies:
     classnames: "npm:^2.5.1"
     lodash-es: "npm:^4.17.21"
@@ -3099,13 +3099,13 @@ __metadata:
     rxjs: "npm:^6.6.7"
   peerDependencies:
     "@carbon/react": 1.x
-    "@openmrs/esm-framework": 11.x
+    "@openmrs/esm-framework": 11.x || 12.x
     dayjs: 1.x
     i18next: 25.x
-    react: 18.x
+    react: 18.x || 19.x
     react-i18next: 16.x
     swr: 2.x
-  checksum: 10/18b4dfe3163e34f90343eb6edfe0db3256bb3a0e212f8be4fd489df6bea49bfe02000056c7905e03f18c1912db24352dc06b28cee003548f4e3efec885d752d3
+  checksum: 10/43b7195dd2de29e00e8185a05bee673cf247686d0dbb71b7368bbbc21b4a2de6728eb6b25105c467f5f7a96e39e0d63ce6adbca62488b4d46f3525854de7365d
   languageName: node
   linkType: hard
 
