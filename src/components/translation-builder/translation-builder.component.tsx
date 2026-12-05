@@ -252,7 +252,7 @@ const TranslationBuilder: React.FC<TranslationBuilderProps> = ({ formSchema, onU
               if (selectedIndex === 2) setActiveTab('untranslated');
             }}
           >
-            <TabList aria-label="Translation filter">
+            <TabList aria-label={t('translationFilter', 'Translation filter')}>
               <Tab>{t('all', 'All')}</Tab>
               <Tab>{t('translated', 'Translated')}</Tab>
               <Tab>{t('untranslated', 'Untranslated')}</Tab>
