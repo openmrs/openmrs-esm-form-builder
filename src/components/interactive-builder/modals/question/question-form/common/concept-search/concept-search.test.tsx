@@ -222,13 +222,23 @@ describe('Concept search component', () => {
 
     const searchInput = screen.getByRole('searchbox');
 
+    // Manually select Concept 2
     await user.type(searchInput, 'Concept 2');
     await user.click(await screen.findByRole('menuitem', { name: /concept 2/i }));
 
     expect(searchInput).toHaveDisplayValue('Concept 2');
 
+    // Simulate SWR revalidation returning a new object reference
+    mockUseConceptId.mockReturnValue({
+      concept: { ...concepts[0] },
+      conceptName: concepts[0].display,
+      conceptNameLookupError: null,
+      isLoadingConcept: false,
+    });
+
     rerender(<ConceptSearch onSelectConcept={onSelectConcept} defaultConcept="123" />);
 
+    // Manual selection should not be overwritten
     expect(searchInput).toHaveDisplayValue('Concept 2');
   });
 });

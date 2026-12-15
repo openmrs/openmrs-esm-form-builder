@@ -40,8 +40,8 @@ const ConceptSearch: React.FC<ConceptSearchProps> = ({
   const { concept, setConcept, setIsConceptValid } = useFormField();
 
   useEffect(() => {
-    setSelectedConcept(initialConcept);
-  }, [initialConcept]);
+    setSelectedConcept(null);
+  }, [defaultConcept]);
 
   useEffect(() => {
     if (retainConceptInContextAfterSearch && initialConcept && !concept) {
