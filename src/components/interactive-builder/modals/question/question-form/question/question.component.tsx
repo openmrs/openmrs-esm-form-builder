@@ -18,6 +18,14 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
   const { formField, setFormField } = useFormField();
   const [isQuestionInfoVisible, setIsQuestionInfoVisible] = useState(!!formField?.questionInfo);
 
+  const renderingTypeOptions: Array<RenderType> =
+    formField.type && questionTypes.includes(formField.type as keyof typeof renderTypeOptions)
+      ? renderTypeOptions[formField.type]
+      : renderingTypes;
+  // A saved rendering type that isn't offered for this question type (e.g. `repeating` on an
+  // `obs`) would otherwise look like the first option, so show the placeholder instead.
+  const isRenderingTypeOffered = renderingTypeOptions.includes(formField.questionOptions?.rendering);
+
   const convertLabelToCamelCase = () => {
     const camelCasedLabel = formField.label
       ?.toLowerCase()
@@ -136,7 +144,7 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         ))}
       </Select>
       <Select
-        value={formField?.questionOptions?.rendering}
+        value={isRenderingTypeOffered ? formField.questionOptions.rendering : ''}
         onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
           const updatedObject: FormField =
             formField === null
@@ -155,14 +163,10 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         labelText={<RequiredLabel isRequired text={t('renderingType', 'Rendering type')} t={t} />}
         required
       >
-        {!formField.questionOptions?.rendering && (
-          <SelectItem text={t('chooseRenderingType', 'Choose a rendering type')} value="" />
-        )}
-        {formField.type && questionTypes.includes(formField.type as keyof typeof renderTypeOptions)
-          ? renderTypeOptions[formField?.type].map((type, key) => (
-              <SelectItem key={`${type}-${key}`} text={type} value={type} />
-            ))
-          : renderingTypes.map((type, key) => <SelectItem key={key} text={type} value={type} />)}
+        {!isRenderingTypeOffered && <SelectItem text={t('chooseRenderingType', 'Choose a rendering type')} value="" />}
+        {renderingTypeOptions.map((type) => (
+          <SelectItem key={type} text={type} value={type} />
+        ))}
       </Select>
       {formField.questionOptions && formField.questionOptions.rendering !== 'markdown' && (
         <>

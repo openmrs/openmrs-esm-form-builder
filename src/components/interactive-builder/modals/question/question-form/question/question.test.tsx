@@ -393,6 +393,16 @@ describe('Question Component', () => {
     expect(screen.getByLabelText(/rendering type/i)).toHaveValue('');
   });
 
+  it('should show the placeholder for a saved rendering type that the question type does not offer', () => {
+    renderWithFormFieldProvider(<Question checkIfQuestionIdExists={checkIfQuestionIdExists} />, {
+      formField: { ...initialFormField, type: 'obs', questionOptions: { rendering: 'repeating' } },
+    });
+
+    const renderingTypeSelect = screen.getByLabelText(/rendering type/i);
+    expect(renderingTypeSelect).toHaveValue('');
+    expect(within(renderingTypeSelect).getByRole('option', { name: /choose a rendering type/i })).toBeInTheDocument();
+  });
+
   it('should load question info from the form field object', () => {
     renderWithFormFieldProvider(<Question checkIfQuestionIdExists={checkIfQuestionIdExists} />, {
       formField: { ...initialFormField, questionInfo: 'Initial question info' },

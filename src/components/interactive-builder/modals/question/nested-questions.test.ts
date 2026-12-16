@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FormField } from '@openmrs/esm-form-engine-lib';
-import { withoutOrphanedQuestions } from './nested-questions';
+import { hasUnsupportedGroupRendering, withoutOrphanedQuestions } from './nested-questions';
 
 const questions: Array<FormField> = [{ id: 'childQuestion', type: 'obs', questionOptions: { rendering: 'text' } }];
 
@@ -24,5 +24,30 @@ describe('withoutOrphanedQuestions', () => {
     const formField: FormField = { id: 'q', type: 'obs', questionOptions: { rendering: 'text' } };
 
     expect(withoutOrphanedQuestions(formField)).toEqual(formField);
+  });
+});
+
+describe('hasUnsupportedGroupRendering', () => {
+  it.each([
+    ['obs', 'repeating'],
+    ['obs', 'group'],
+    ['control', 'repeating'],
+  ])('is true for a %s question rendered as %s', (type, rendering) => {
+    expect(hasUnsupportedGroupRendering({ id: 'q', type, questionOptions: { rendering } } as FormField)).toBe(true);
+  });
+
+  it.each([
+    ['obsGroup', 'group'],
+    ['testOrder', 'repeating'],
+    ['obs', 'text'],
+    ['obs', undefined],
+  ])('is false for a %s question rendered as %s', (type, rendering) => {
+    expect(hasUnsupportedGroupRendering({ id: 'q', type, questionOptions: { rendering } } as FormField)).toBe(false);
+  });
+
+  it('is false for a question type the builder does not know', () => {
+    const formField = { id: 'q', type: 'customType', questionOptions: { rendering: 'group' } } as FormField;
+
+    expect(hasUnsupportedGroupRendering(formField)).toBe(false);
   });
 });

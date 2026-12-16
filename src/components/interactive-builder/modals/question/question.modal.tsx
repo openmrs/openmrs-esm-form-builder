@@ -15,7 +15,7 @@ import {
 import { showSnackbar } from '@openmrs/esm-framework';
 import Question from './question-form/question/question.component';
 import { FormFieldProvider, useFormField } from './form-field-context';
-import { withoutOrphanedQuestions } from './nested-questions';
+import { hasUnsupportedGroupRendering, withoutOrphanedQuestions } from './nested-questions';
 import type { FormField, FormSchema } from '@openmrs/esm-form-engine-lib';
 import styles from './question.scss';
 
@@ -48,6 +48,9 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const { formField, setFormField, isConceptValid } = useFormField();
+  // Nested questions are kept in the draft across question type changes, but only a type
+  // that can group them saves them, so validation and the editor follow what gets saved.
+  const fieldToSave = withoutOrphanedQuestions(formField);
 
   /**
    * NOTE - this does not support nested obsGroup questions
@@ -60,7 +63,7 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
         [];
 
       // Get all IDs from the obsGroup questions
-      const formFieldIds: string[] = formField?.questions ? getAllQuestionIds(formField.questions) : [];
+      const formFieldIds: string[] = getAllQuestionIds(fieldToSave.questions);
 
       // The main question's id
       formFieldIds.push(formField.id);
@@ -85,7 +88,7 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
 
       return occurrences > 1;
     },
-    [schema, formField, formFieldProp],
+    [schema, formField, fieldToSave, formFieldProp],
   );
 
   const addObsGroupQuestion = useCallback(() => {
@@ -112,7 +115,6 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
 
   const saveQuestion = () => {
     try {
-      const fieldToSave = withoutOrphanedQuestions(formField);
       if (formFieldProp) {
         if (subQuestionIndex !== undefined && subQuestionIndex !== null) {
           schema.pages[pageIndex].sections[sectionIndex].questions[questionIndex].questions[subQuestionIndex] =
@@ -168,13 +170,13 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
           <FormGroup legendText="">
             <Stack gap={5}>
               <Question checkIfQuestionIdExists={checkIfQuestionIdExists} />
-              {formField.questions?.length >= 1 && (
+              {fieldToSave.questions?.length >= 1 && (
                 <Accordion size="lg">
-                  {formField.questions.map((question, index) => (
+                  {fieldToSave.questions.map((question, index) => (
                     <AccordionItem
                       key={`Question ${index + 1}`}
                       title={question.label ?? `Question ${index + 1}`}
-                      open={index === formField.questions?.length - 1}
+                      open={index === fieldToSave.questions.length - 1}
                       className={styles.obsGroupQuestionContent}
                     >
                       <FormFieldProvider
@@ -216,8 +218,9 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
               !isConceptValid ||
               (formField.type === 'obs' &&
                 (!formField.questionOptions?.concept || formField.questionOptions?.concept === '')) ||
-              (!formField.questions && checkIfQuestionIdExists(formField.id)) ||
-              !formField.questionOptions?.rendering
+              (!fieldToSave.questions && checkIfQuestionIdExists(formField.id)) ||
+              !formField.questionOptions?.rendering ||
+              hasUnsupportedGroupRendering(formField)
             }
             onClick={saveQuestion}
           >
