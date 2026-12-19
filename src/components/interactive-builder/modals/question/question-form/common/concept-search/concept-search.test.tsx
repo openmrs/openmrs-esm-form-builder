@@ -185,6 +185,62 @@ describe('Concept search component', () => {
       }),
     ).toBeInTheDocument();
   });
+  it('updates the displayed concept when defaultConcept changes', () => {
+    mockUseConceptId.mockReturnValue({
+      concept: concepts[0],
+      conceptName: concepts[0].display,
+      conceptNameLookupError: null,
+      isLoadingConcept: false,
+    });
+
+    const { rerender } = render(<ConceptSearch onSelectConcept={onSelectConcept} defaultConcept="123" />);
+
+    expect(screen.getByRole('searchbox')).toHaveDisplayValue('Concept 1');
+
+    mockUseConceptId.mockReturnValue({
+      concept: concepts[1],
+      conceptName: concepts[1].display,
+      conceptNameLookupError: null,
+      isLoadingConcept: false,
+    });
+
+    rerender(<ConceptSearch onSelectConcept={onSelectConcept} defaultConcept="456" />);
+
+    expect(screen.getByRole('searchbox')).toHaveDisplayValue('Concept 2');
+  });
+
+  it('preserves a manually selected concept when the component rerenders', async () => {
+    mockUseConceptId.mockReturnValue({
+      concept: concepts[0],
+      conceptName: concepts[0].display,
+      conceptNameLookupError: null,
+      isLoadingConcept: false,
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = render(<ConceptSearch onSelectConcept={onSelectConcept} defaultConcept="123" />);
+
+    const searchInput = screen.getByRole('searchbox');
+
+    // Manually select Concept 2
+    await user.type(searchInput, 'Concept 2');
+    await user.click(await screen.findByRole('menuitem', { name: /concept 2/i }));
+
+    expect(searchInput).toHaveDisplayValue('Concept 2');
+
+    // Simulate SWR revalidation returning a new object reference
+    mockUseConceptId.mockReturnValue({
+      concept: { ...concepts[0] },
+      conceptName: concepts[0].display,
+      conceptNameLookupError: null,
+      isLoadingConcept: false,
+    });
+
+    rerender(<ConceptSearch onSelectConcept={onSelectConcept} defaultConcept="123" />);
+
+    // Manual selection should not be overwritten
+    expect(searchInput).toHaveDisplayValue('Concept 2');
+  });
 });
 
 function renderComponent() {
