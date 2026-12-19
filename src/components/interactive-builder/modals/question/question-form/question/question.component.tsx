@@ -18,6 +18,14 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
   const { formField, setFormField } = useFormField();
   const [isQuestionInfoVisible, setIsQuestionInfoVisible] = useState(!!formField?.questionInfo);
 
+  const renderingTypeOptions: Array<RenderType> =
+    formField.type && questionTypes.includes(formField.type as keyof typeof renderTypeOptions)
+      ? renderTypeOptions[formField.type]
+      : renderingTypes;
+  // A saved rendering type that isn't offered for this question type (e.g. `repeating` on an
+  // `obs`) would otherwise look like the first option, so show the placeholder instead.
+  const isRenderingTypeOffered = renderingTypeOptions.includes(formField.questionOptions?.rendering);
+
   const convertLabelToCamelCase = () => {
     const camelCasedLabel = formField.label
       ?.toLowerCase()
@@ -50,26 +58,22 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
     (event: React.ChangeEvent<HTMLSelectElement>) => {
       const newQuestionType = event.target.value;
       setFormField((prevFormField) => {
-        const hasPreviousRenderingType = prevFormField?.questionOptions?.rendering;
-        if (hasPreviousRenderingType) {
-          const isQuestionTypeObs = newQuestionType === 'obs' ? true : false;
-          if (!isQuestionTypeObs) {
-            const isRenderingTypeValidForQuestionType =
-              questionTypes.includes(newQuestionType as keyof typeof renderTypeOptions) &&
-              renderTypeOptions[newQuestionType]?.includes(prevFormField.questionOptions.rendering as RenderType);
-            if (!isRenderingTypeValidForQuestionType) {
-              return {
-                ...prevFormField,
-                questionOptions: { ...prevFormField.questionOptions, rendering: null },
-                type: newQuestionType,
-              };
-            }
+        // Nested questions stay in the draft even if the new type can't group them, so
+        // switching back (e.g. obsGroup -> obs -> obsGroup) doesn't lose them. They are
+        // dropped on save instead; see `withoutOrphanedQuestions`.
+        const updatedFormField: FormField = { ...prevFormField, type: newQuestionType };
+
+        const previousRenderingType = prevFormField?.questionOptions?.rendering;
+        if (previousRenderingType) {
+          const isRenderingTypeValidForQuestionType =
+            questionTypes.includes(newQuestionType as keyof typeof renderTypeOptions) &&
+            renderTypeOptions[newQuestionType]?.includes(previousRenderingType as RenderType);
+          if (!isRenderingTypeValidForQuestionType) {
+            updatedFormField.questionOptions = { ...prevFormField.questionOptions, rendering: null };
           }
         }
-        return {
-          ...prevFormField,
-          type: newQuestionType,
-        };
+
+        return updatedFormField;
       });
     },
     [setFormField],
@@ -140,7 +144,7 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         ))}
       </Select>
       <Select
-        value={formField?.questionOptions?.rendering}
+        value={isRenderingTypeOffered ? formField.questionOptions.rendering : ''}
         onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
           const updatedObject: FormField =
             formField === null
@@ -159,16 +163,10 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         labelText={<RequiredLabel isRequired text={t('renderingType', 'Rendering type')} t={t} />}
         required
       >
-        {!formField.questionOptions?.rendering && (
-          <SelectItem text={t('chooseRenderingType', 'Choose a rendering type')} value="" />
-        )}
-        {formField.type &&
-        formField.type !== 'obs' &&
-        questionTypes.includes(formField.type as keyof typeof renderTypeOptions)
-          ? renderTypeOptions[formField?.type].map((type, key) => (
-              <SelectItem key={`${type}-${key}`} text={type} value={type} />
-            ))
-          : renderingTypes.map((type, key) => <SelectItem key={key} text={type} value={type} />)}
+        {!isRenderingTypeOffered && <SelectItem text={t('chooseRenderingType', 'Choose a rendering type')} value="" />}
+        {renderingTypeOptions.map((type) => (
+          <SelectItem key={type} text={type} value={type} />
+        ))}
       </Select>
       {formField.questionOptions && formField.questionOptions.rendering !== 'markdown' && (
         <>
