@@ -61,7 +61,13 @@ export const SortableTag: React.FC<SortableTagProps> = ({ id, text, onDelete, is
             <TrashCan />
           </IconButton>
         )}
-        {isInvalid && <WarningAltFilled className={styles.invalidIcon} aria-label="Invalid answer" size={16} />}
+        {isInvalid && (
+          <WarningAltFilled
+            className={styles.invalidIcon}
+            aria-label={t('invalidAnswer', 'Invalid answer')}
+            size={16}
+          />
+        )}
       </div>
     </div>
   );

@@ -496,7 +496,7 @@ const FormEditorContent: React.FC<TranslationFnProps> = ({ t }) => {
             />
           )}
           <Tabs>
-            <TabList aria-label="Form previews">
+            <TabList aria-label={t('formPreviews', 'Form previews')}>
               <Tab>{t('preview', 'Preview')}</Tab>
               <Tab>{t('interactiveBuilder', 'Interactive Builder')}</Tab>
               <Tab>{t('translationBuilder', 'Translation Builder')}</Tab>

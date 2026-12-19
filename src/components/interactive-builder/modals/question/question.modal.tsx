@@ -171,7 +171,7 @@ const QuestionModalContent: React.FC<QuestionModalProps> = ({
                   {formField.questions.map((question, index) => (
                     <AccordionItem
                       key={`Question ${index + 1}`}
-                      title={question.label ?? `Question ${index + 1}`}
+                      title={question.label ?? t('questionNumber', 'Question {{number}}', { number: index + 1 })}
                       open={index === formField.questions?.length - 1}
                       className={styles.obsGroupQuestionContent}
                     >
