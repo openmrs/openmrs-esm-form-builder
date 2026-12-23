@@ -79,7 +79,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({ isLoading, schema }) => {
       )}
       {schema === schemaToRender && (
         <ErrorBoundary FallbackComponent={ErrorFallback} resetKeys={[schemaToRender]}>
-          <FormEngine formJson={schemaToRender} mode={'enter'} patientUUID={''} />
+          <FormEngine formJson={schemaToRender} mode={'enter'} patientUUID={''} hideControls />
         </ErrorBoundary>
       )}
     </div>
