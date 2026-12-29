@@ -3,7 +3,7 @@ import { vi, describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Question from './question.component';
-import { FormFieldProvider } from '../../form-field-context';
+import { FormFieldProvider, useFormField } from '../../form-field-context';
 import type { FormField } from '@openmrs/esm-form-engine-lib';
 import { renderingTypes } from '@constants';
 
@@ -27,6 +27,13 @@ const renderWithFormFieldProvider = (
       {component}
     </FormFieldProvider>,
   );
+};
+
+let currentFormField: FormField;
+
+const FormFieldReader = () => {
+  currentFormField = useFormField().formField;
+  return null;
 };
 
 describe('Question Component', () => {
@@ -335,5 +342,65 @@ describe('Question Component', () => {
     });
     expect(screen.queryByLabelText(/^label$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/is this question a required or optional field/i)).not.toBeInTheDocument();
+  });
+
+  describe('changing the question type', () => {
+    const changeQuestionType = async (formField: FormField, newQuestionType: string) => {
+      const user = userEvent.setup();
+      renderWithFormFieldProvider(
+        <>
+          <Question checkIfQuestionIdExists={checkIfQuestionIdExists} />
+          <FormFieldReader />
+        </>,
+        {
+          formField,
+        },
+      );
+      await user.selectOptions(screen.getByRole('combobox', { name: /question type/i }), newQuestionType);
+    };
+
+    it('removes the concept when the new type does not use the concept field', async () => {
+      await changeQuestionType(
+        {
+          ...initialFormField,
+          type: 'obs',
+          questionOptions: { rendering: 'date', concept: 'someConcept' },
+        },
+        'encounterDatetime',
+      );
+      expect(currentFormField.type).toBe('encounterDatetime');
+      expect(currentFormField.questionOptions).toEqual({ rendering: 'date' });
+    });
+
+    it('keeps the concept when the new type also uses one', async () => {
+      await changeQuestionType(
+        {
+          ...initialFormField,
+          type: 'obs',
+          questionOptions: { rendering: 'group', concept: 'test-concept-uuid' },
+        },
+        'obsGroup',
+      );
+
+      expect(currentFormField.type).toBe('obsGroup');
+      expect(currentFormField.questionOptions).toEqual({ rendering: 'group', concept: 'test-concept-uuid' });
+    });
+
+    it('clears the answers even when the new type also uses answers', async () => {
+      await changeQuestionType(
+        {
+          ...initialFormField,
+          type: 'obs',
+          questionOptions: {
+            rendering: 'select',
+            concept: 'test-concept-uuid',
+            answers: [{ concept: 'test-answer-uuid', label: 'Yes' }],
+          },
+        },
+        'personAttribute',
+      );
+      expect(currentFormField.type).toBe('personAttribute');
+      expect(currentFormField.questionOptions).toEqual({ rendering: 'select' });
+    });
   });
 });
