@@ -59,7 +59,7 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         questionTypeOptionFields[newQuestionType as keyof typeof questionTypeOptionFields] ?? [];
 
       if (!fieldsUsedByNewQuestionType.includes('concept')) {
-        setConcept(null as never);
+        setConcept(null);
       }
       setFormField((prevFormField) => {
         const hasPreviousRenderingType = prevFormField?.questionOptions?.rendering;
