@@ -6,6 +6,7 @@ import Question from './question.component';
 import { FormFieldProvider, useFormField } from '../../form-field-context';
 import type { FormField } from '@openmrs/esm-form-engine-lib';
 import { renderingTypes } from '@constants';
+import type { Concept } from '@types';
 
 const initialFormField: FormField = {
   id: 'testId',
@@ -30,9 +31,12 @@ const renderWithFormFieldProvider = (
 };
 
 let currentFormField: FormField;
+let currentConcept: Concept | null;
 
 const FormFieldReader = () => {
-  currentFormField = useFormField().formField;
+  const { formField, concept } = useFormField();
+  currentFormField = formField;
+  currentConcept = concept;
   return null;
 };
 
@@ -345,7 +349,11 @@ describe('Question Component', () => {
   });
 
   describe('changing the question type', () => {
-    const changeQuestionType = async (formField: FormField, newQuestionType: string) => {
+    const changeQuestionType = async (
+      formField: FormField,
+      newQuestionType: string,
+      selectedConcept: Concept | null = null,
+    ) => {
       const user = userEvent.setup();
       renderWithFormFieldProvider(
         <>
@@ -401,6 +409,24 @@ describe('Question Component', () => {
       );
       expect(currentFormField.type).toBe('personAttribute');
       expect(currentFormField.questionOptions).toEqual({ rendering: 'select' });
+    });
+
+    it('clears the selected concept when the new type does not use one', async () => {
+      await changeQuestionType(
+        {
+          ...initialFormField,
+          type: 'obs',
+          questionOptions: { rendering: 'select', concept: 'test-concept-uuid' },
+        },
+        'personAttribute',
+        {
+          uuid: 'test-concept-uuid',
+          display: 'Test concept',
+          answers: [{ uuid: 'test-answer-uuid', display: 'Yes' }],
+        } as Concept,
+      );
+
+      expect(currentConcept).toBeNull();
     });
   });
 });
