@@ -362,6 +362,7 @@ describe('Question Component', () => {
         </>,
         {
           formField,
+          selectedConcept,
         },
       );
       await user.selectOptions(screen.getByRole('combobox', { name: /question type/i }), newQuestionType);
