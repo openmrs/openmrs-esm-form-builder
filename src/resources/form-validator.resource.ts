@@ -146,8 +146,10 @@ const handleQuestionValidation = async (
       console.error(error);
     }
   } else if (
+    // Only obs questions need a concept. The form engine turns workspace launchers and markdown into controls.
+    (conceptObject.type === 'obs' || conceptObject.type === 'obsGroup') &&
     conceptObject.questionOptions.rendering !== 'workspace-launcher' &&
-    conceptObject.type !== 'personAttribute'
+    conceptObject.questionOptions.rendering !== 'markdown'
   ) {
     errorsArray.push({
       errorMessage: t('noUuid', 'No UUID'),
