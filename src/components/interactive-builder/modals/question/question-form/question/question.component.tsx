@@ -6,7 +6,13 @@ import QuestionTypeComponent from '../question-types/question-type.component';
 import RequiredLabel from '../common/required-label/required-label.component';
 import { useFormField } from '../../form-field-context';
 import type { FormField, RenderType } from '@openmrs/esm-form-engine-lib';
-import { questionTypes, renderTypeOptions, renderingTypes } from '@constants';
+import {
+  questionTypeOptionFields,
+  questionTypeOptions,
+  questionTypes,
+  renderTypeOptions,
+  renderingTypes,
+} from '@constants';
 import styles from './question.scss';
 
 interface QuestionProps {
@@ -15,7 +21,7 @@ interface QuestionProps {
 
 const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
   const { t } = useTranslation();
-  const { formField, setFormField } = useFormField();
+  const { formField, setFormField, setConcept } = useFormField();
   const [isQuestionInfoVisible, setIsQuestionInfoVisible] = useState(!!formField?.questionInfo);
 
   const convertLabelToCamelCase = () => {
@@ -49,8 +55,22 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
   const handleQuestionTypeChange = useCallback(
     (event: React.ChangeEvent<HTMLSelectElement>) => {
       const newQuestionType = event.target.value;
+      const fieldsUsedByNewQuestionType =
+        questionTypeOptionFields[newQuestionType as keyof typeof questionTypeOptionFields] ?? [];
+
+      if (!fieldsUsedByNewQuestionType.includes('concept')) {
+        setConcept(null);
+      }
       setFormField((prevFormField) => {
         const hasPreviousRenderingType = prevFormField?.questionOptions?.rendering;
+        const cleanedQuestionOptions = { ...prevFormField?.questionOptions };
+
+        questionTypeOptions.forEach((field) => {
+          if (field === 'answers' || !fieldsUsedByNewQuestionType.includes(field)) {
+            delete cleanedQuestionOptions[field as keyof typeof cleanedQuestionOptions];
+          }
+        });
+
         if (hasPreviousRenderingType) {
           const isQuestionTypeObs = newQuestionType === 'obs' ? true : false;
           if (!isQuestionTypeObs) {
@@ -60,7 +80,7 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
             if (!isRenderingTypeValidForQuestionType) {
               return {
                 ...prevFormField,
-                questionOptions: { ...prevFormField.questionOptions, rendering: null },
+                questionOptions: { ...cleanedQuestionOptions, rendering: null },
                 type: newQuestionType,
               };
             }
@@ -68,11 +88,12 @@ const Question: React.FC<QuestionProps> = ({ checkIfQuestionIdExists }) => {
         }
         return {
           ...prevFormField,
+          questionOptions: cleanedQuestionOptions,
           type: newQuestionType,
         };
       });
     },
-    [setFormField],
+    [setFormField, setConcept],
   );
 
   const handleQuestionInfoChange = useCallback(

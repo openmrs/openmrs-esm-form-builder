@@ -14,6 +14,19 @@ export const questionTypes = [
   'programState',
 ] as const;
 
+export const questionTypeOptions = [
+  'concept',
+  'conceptMappings',
+  'answers',
+  'selectableOrders',
+  'identifierType',
+  'programUuid',
+  'workflowUuid',
+  'attributeType',
+] as const;
+
+export type QuestionTypeOption = (typeof questionTypeOptions)[number];
+
 export type QuestionType = (typeof questionTypes)[number];
 
 export const renderingTypes: Array<RenderType> = [
@@ -56,4 +69,13 @@ export const renderTypeOptions: Record<QuestionType, Array<RenderType>> = {
   testOrder: ['group', 'repeating'],
   patientIdentifier: ['text'],
   programState: ['select'],
+};
+
+export const questionTypeOptionFields: Partial<Record<QuestionType, Array<QuestionTypeOption>>> = {
+  obs: ['concept', 'conceptMappings', 'answers'],
+  obsGroup: ['concept', 'conceptMappings'],
+  testOrder: ['concept', 'conceptMappings', 'selectableOrders'],
+  patientIdentifier: ['identifierType'],
+  programState: ['programUuid', 'workflowUuid', 'answers'],
+  personAttribute: ['attributeType', 'answers'],
 };
