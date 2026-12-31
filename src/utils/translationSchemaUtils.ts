@@ -96,9 +96,9 @@ function handleMergeQuestion(question: FormField, translations: Record<string, s
   // handle markdown content
   if (question.questionOptions?.rendering === 'markdown') {
     if (Array.isArray(question.value)) {
-      question.value = question.value.map((item) => translations[item]);
+      question.value = question.value.map((item) => translations[item] || item);
     } else {
-      question.value = translations[question.value];
+      question.value = translations[question.value] || question.value;
     }
   }
 
