@@ -1,18 +1,14 @@
-import useSWR from 'swr';
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import type { PersonAttributeType } from '@types';
 
 export function usePersonAttributeTypes() {
   const customRepresentation = 'custom:(uuid,display,format,concept)';
   const url = `${restBaseUrl}/personattributetype?v=${customRepresentation}`;
 
-  const { data, error, isLoading } = useSWR<{ data: { results: Array<PersonAttributeType> } }, Error>(
-    url,
-    openmrsFetch,
-  );
+  const { data, error, isLoading } = useOpenmrsFetchAll<PersonAttributeType>(url);
 
   return {
-    personAttributeTypes: data?.data?.results ?? [],
+    personAttributeTypes: data ?? [],
     personAttributeTypeLookupError: error,
     isLoadingPersonAttributeTypes: isLoading,
   };

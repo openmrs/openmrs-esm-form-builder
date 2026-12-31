@@ -1,5 +1,5 @@
 import useSWR from 'swr';
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import { type ProgramWorkflowState } from '@openmrs/esm-form-engine-lib';
 import type { Program, ProgramWorkflow } from '@types';
 
@@ -7,10 +7,10 @@ export function usePrograms() {
   const customRepresentation = 'custom:(uuid,name,retired,allWorkflows)';
   const url = `${restBaseUrl}/program?v=${customRepresentation}`;
 
-  const { data, error, isLoading } = useSWR<{ data: { results: Array<Program> } }, Error>(url, openmrsFetch);
+  const { data, error, isLoading } = useOpenmrsFetchAll<Program>(url);
 
   return {
-    programs: data ? data?.data?.results : [],
+    programs: data ?? [],
     programsLookupError: error,
     isLoadingPrograms: isLoading,
   };
