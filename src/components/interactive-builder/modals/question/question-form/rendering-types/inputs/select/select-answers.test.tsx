@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import SelectAnswers from './select-answers.component';
 import { useConceptId } from '@hooks/useConceptId';
 import { useConceptLookup } from '@hooks/useConceptLookup';
-import { FormFieldProvider } from '../../../../form-field-context';
+import { FormFieldProvider, useFormField } from '../../../../form-field-context';
 import type { FormField } from '@openmrs/esm-form-engine-lib';
 import type { Concept } from '@types';
 import userEvent from '@testing-library/user-event';
@@ -113,7 +113,8 @@ describe('Select answers component', () => {
             answers: [{ concept: '999', label: 'Custom answer' }],
           },
         }}
-        selectedConcept={{ ...concept, answers: [] }}>
+        selectedConcept={{ ...concept, answers: [] }}
+      >
         <SelectAnswers />
       </FormFieldProvider>,
     );
@@ -153,6 +154,48 @@ describe('Select answers component', () => {
       name: /clear search input/i,
     });
   });
+
+  it('keeps an added answer in the form when the selected answers change', async () => {
+    const user = userEvent.setup();
+    const { getAnswers } = renderWithAnswers();
+
+    await user.type(screen.getByRole('searchbox', { name: /search for a backing concept/i }), 'Concept 2');
+    await user.click(screen.getByRole('menuitem', { name: /concept 2/i }));
+    expect(getAnswers().map((answer) => answer.concept)).toEqual(['1', '2', '456']);
+
+    await user.click(screen.getByRole('combobox', { name: /select answers to display/i }));
+    await user.click(screen.getByRole('checkbox', { name: /answer 2/i }));
+
+    expect(getAnswers().map((answer) => answer.concept)).toEqual(['1', '456']);
+  });
+
+  it('keeps the other properties of an answer when the selected answers change', async () => {
+    const user = userEvent.setup();
+    const hide = { hideWhenExpression: "sex === 'M'" };
+    const { getAnswers } = renderWithAnswers([
+      { concept: '1', label: 'Answer 1', hide },
+      { concept: '2', label: 'Answer 2' },
+    ]);
+
+    await user.click(screen.getByRole('combobox', { name: /select answers to display/i }));
+    await user.click(screen.getByRole('checkbox', { name: /answer 2/i }));
+
+    expect(getAnswers()).toEqual([{ concept: '1', label: 'Answer 1', hide }]);
+  });
+
+  it('keeps answers that only have concept mappings when the selected answers change', async () => {
+    const user = userEvent.setup();
+    const mapped = ['1065', '1066'].map((value) => ({
+      label: `CIEL ${value}`,
+      conceptMappings: [{ type: 'CIEL', value }],
+    }));
+    const { getAnswers } = renderWithAnswers([...mapped, { concept: '1', label: 'Answer 1' }]);
+
+    await user.click(screen.getByRole('combobox', { name: /select answers to display/i }));
+    await user.click(screen.getByRole('checkbox', { name: /answer 1/i }));
+
+    expect(getAnswers()).toEqual(mapped);
+  });
 });
 
 function renderComponent() {
@@ -161,4 +204,24 @@ function renderComponent() {
       <SelectAnswers />
     </FormFieldProvider>,
   );
+}
+
+function renderWithAnswers(answers?: FormField['questionOptions']['answers']) {
+  let currentField: FormField;
+  const CurrentField = () => {
+    currentField = useFormField().formField;
+    return null;
+  };
+
+  render(
+    <FormFieldProvider
+      initialFormField={{ ...formField, questionOptions: { rendering: 'select', answers } }}
+      selectedConcept={concept}
+    >
+      <SelectAnswers />
+      <CurrentField />
+    </FormFieldProvider>,
+  );
+
+  return { getAnswers: () => currentField.questionOptions.answers };
 }

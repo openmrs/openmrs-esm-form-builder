@@ -66,15 +66,22 @@ const SelectAnswers: React.FC = () => {
 
   const handleSelectAnswers = useCallback(
     ({ selectedItems }: { selectedItems: Array<AnswerItem> }) => {
-      const mappedAnswers = selectedItems
-        .filter((answer) => answer.id !== 'select-all')
-        .map((answer) => ({
-          concept: answer.id,
-          label: answer.text,
-        }));
+      const selected = selectedItems.filter((answer) => answer.id !== 'select-all');
 
       setFormField((prevField) => {
         const currentAnswers = prevField.questionOptions?.answers || [];
+        // An answer can have more properties, such as `hide`, so reuse the one in the form. Answers that only
+        // have concept mappings have no concept, so tell those apart by their label.
+        const findCurrentAnswer = ({ id, text }: AnswerItem) =>
+          currentAnswers.find(({ concept, label }) => (id ? concept === id : !concept && label === text));
+        const mappedAnswers = [
+          ...selected.map((answer) => findCurrentAnswer(answer) ?? { concept: answer.id, label: answer.text }),
+          // Added answers have their own list, so the selection doesn't include them
+          ...currentAnswers.filter(
+            ({ concept }) =>
+              addedAnswers.some(({ id }) => id === concept) && !selected.some(({ id }) => id === concept),
+          ),
+        ];
         if (JSON.stringify(currentAnswers) === JSON.stringify(mappedAnswers)) {
           return prevField;
         }
@@ -87,7 +94,7 @@ const SelectAnswers: React.FC = () => {
         };
       });
     },
-    [setFormField],
+    [addedAnswers, setFormField],
   );
 
   const handleSelectAdditionalAnswer = useCallback(
