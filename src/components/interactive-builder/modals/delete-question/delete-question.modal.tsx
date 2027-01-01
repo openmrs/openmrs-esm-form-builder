@@ -30,7 +30,12 @@ const DeleteQuestionModal: React.FC<DeleteQuestionModal> = ({
   const { t } = useTranslation();
 
   const restoreQuestion = () => {
-    schema.pages[pageIndex].sections[sectionIndex].questions.splice(questionIndex, 0, question);
+    const { questions } = schema.pages[pageIndex].sections[sectionIndex];
+    if (subQuestionIndex !== undefined && subQuestionIndex !== null) {
+      questions[questionIndex].questions?.splice(subQuestionIndex, 0, question);
+    } else {
+      questions.splice(questionIndex, 0, question);
+    }
     onSchemaChange({ ...schema });
 
     showSnackbar({
